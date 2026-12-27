@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 
 import express from "express";
 import rateLimit from "express-rate-limit";
-import { waitForReady } from "@rmdes/indiekit-startup-gate";
 
 import { microsubController } from "./lib/controllers/microsub.js";
 import { opmlController } from "./lib/controllers/opml.js";
@@ -209,40 +208,34 @@ export default class MicrosubEndpoint {
         console.warn("[Microsub] Index creation failed:", error.message);
       });
 
-      // Defer heavy tasks until host is ready
-      this._stopGate = waitForReady(
-        () => {
-          console.info("[Microsub] Starting scheduler and maintenance tasks");
-          startScheduler(indiekit);
+      console.info("[Microsub] Starting scheduler and maintenance tasks");
+      startScheduler(indiekit);
 
-          // One-time migration: drop the abandoned "Fediverse" channel and its
-          // items. Idempotent — does nothing once the channel is gone.
-          removeActivityPubData(indiekit).catch((error) => {
-            console.warn(
-              "[Microsub] ActivityPub data removal failed:",
-              error.message,
-            );
-          });
+      // One-time migration: drop the abandoned "Fediverse" channel and its
+      // items. Idempotent — does nothing once the channel is gone.
+      removeActivityPubData(indiekit).catch((error) => {
+        console.warn(
+          "[Microsub] ActivityPub data removal failed:",
+          error.message,
+        );
+      });
 
-          // Cleanup old read items on startup
-          cleanupAllReadItems(indiekit).catch((error) => {
-            console.warn("[Microsub] Startup cleanup failed:", error.message);
-          });
+      // Cleanup old read items on startup
+      cleanupAllReadItems(indiekit).catch((error) => {
+        console.warn("[Microsub] Startup cleanup failed:", error.message);
+      });
 
-          // Delete stale items (stripped skeletons + unread older than 30 days)
-          cleanupStaleItems(indiekit).catch((error) => {
-            console.warn("[Microsub] Stale cleanup failed:", error.message);
-          });
+      // Delete stale items (stripped skeletons + unread older than 30 days)
+      cleanupStaleItems(indiekit).catch((error) => {
+        console.warn("[Microsub] Stale cleanup failed:", error.message);
+      });
 
-          // Schedule daily stale cleanup (items accumulate between restarts)
-          setInterval(() => {
-            cleanupStaleItems(indiekit).catch((error) => {
-              console.warn("[Microsub] Scheduled stale cleanup failed:", error.message);
-            });
-          }, 24 * 60 * 60 * 1000);
-        },
-        { label: "Microsub" },
-      );
+      // Schedule daily stale cleanup (items accumulate between restarts)
+      setInterval(() => {
+        cleanupStaleItems(indiekit).catch((error) => {
+          console.warn("[Microsub] Scheduled stale cleanup failed:", error.message);
+        });
+      }, 24 * 60 * 60 * 1000);
     } else {
       console.warn(
         "[Microsub] Database not available at init, scheduler not started",
@@ -254,7 +247,6 @@ export default class MicrosubEndpoint {
    * Cleanup on shutdown
    */
   destroy() {
-    this._stopGate?.();
     stopScheduler();
   }
 }
