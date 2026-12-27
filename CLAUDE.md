@@ -794,14 +794,12 @@ const feeds = await collection.find({ "websub.hub": { $exists: true } }).toArray
 - Verify callback URL is publicly accessible
 - Check logs for hub verification failures
 
-## Startup Gate
+## Background work at startup
 
-This plugin uses `@rmdes/indiekit-startup-gate` to defer background tasks until the host signals readiness (after Eleventy build completes). This prevents resource contention during the build.
+Everything starts in `init()`; `@rmdes/indiekit-startup-gate` is deprecated and no longer used.
 
-**Deferred:** `startScheduler()`, cleanup tasks, one-time AP-data removal migration, 24h cleanup interval
-**Immediate:** Routes, `createIndexes()`
-
-See workspace CLAUDE.md for the full startup-gate pattern. Any new background tasks added to this plugin MUST be wrapped in `waitForReady()`.
+**Background work:** `startScheduler()`, cleanup tasks, one-time AP-data removal migration, 24h cleanup interval
+**Before it:** Routes, `createIndexes()`
 
 ## Future Improvements
 
